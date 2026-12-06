@@ -63,3 +63,28 @@ class TestAssets(TestCase):
 
             self.check(name, file, True)
             self.check(name, file, False)
+
+
+class TestStringRoundTrips(TestCase):
+
+    def check_round_trip(self, value):
+        for ensure_ascii in (True, False):
+            for data in ([value], {'value': value}):
+                encoded = hjson.dumps(data, ensure_ascii=ensure_ascii)
+                self.assertEqual(hjson.loads(encoded), data, repr(encoded))
+
+    def test_carriage_returns(self):
+        for value in ('hello\rworld', 'line1\r\nline2', '\rhello', 'hello\r'):
+            self.check_round_trip(value)
+
+    def test_quoted_backslashes(self):
+        for value in (' C:\\work ', ' C:\\temp ', '#\\path', 'path\\'):
+            self.check_round_trip(value)
+
+    def test_multiline_syntax_preserves_leading_whitespace(self):
+        for value in ('  "quoted"', '\t"quoted"', '  C:\\work'):
+            self.check_round_trip(value)
+
+    def test_multiline_delimiter_boundaries(self):
+        for value in ("#\t'", "'quoted\t", "'quoted\t'"):
+            self.check_round_trip(value)

@@ -30,7 +30,7 @@ for i in [0x2028, 0x2029, 0xffff]:
 COMMONRANGE=u'\x7f-\x9f\u00ad\u0600-\u0604\u070f\u17b4\u17b5\u200c-\u200f\u2028-\u202f\u2060-\u206f\ufeff\ufff0-\uffff'
 
 # NEEDSESCAPE tests if the string can be written without escapes
-NEEDSESCAPE = re.compile(u'[\\\"\x00-\x1f'+COMMONRANGE+']')
+NEEDSESCAPE = re.compile(r'[\\\"\x00-\x1f'+COMMONRANGE+']')
 # NEEDSQUOTES tests if the string can be written as a quoteless string (like needsEscape but without \\ and \")
 NEEDSQUOTES = re.compile(u'^\\s|^"|^\'|^#|^\\/\\*|^\\/\\/|^\\{|^\\}|^\\[|^\\]|^:|^,|\\s$|[\x00-\x1f'+COMMONRANGE+u']')
 # NEEDSESCAPEML tests if the string can be written as a multiline string (like needsEscape but without \n, \r, \\, \", \t)
@@ -365,6 +365,8 @@ def _make_iterencode(markers, _default, _encoder, _indent, _floatstr,
 
     def _encoder_str(str, _current_indent_level):
         if not str: return '""'
+        # Multiline strings discard carriage returns when decoded.
+        if '\r' in str: return _encoder(str)
 
         # Check if we can insert this string without quotes
         # see hjson syntax (must not parse as true, false, null or number)
@@ -400,6 +402,9 @@ def _make_iterencode(markers, _default, _encoder, _indent, _floatstr,
         # gap += indent;
 
         if len(a) == 1:
+            # The decoder skips leading whitespace, and edge quotes merge with the delimiter.
+            if str[0] in WHITESPACE or str.startswith("'") or str.endswith("'"):
+                return _encoder(str)
             # The string contains only a single line. We still use the multiline
             # format as it avoids escaping the \ character (e.g. when used in a
             # regex).
