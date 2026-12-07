@@ -22,6 +22,11 @@ class TestErrors(TestCase):
         self.assertEqual(err.endlineno, 3)
         self.assertEqual(err.endcolno, 2)
 
+    def test_unterminated_multiline_string(self):
+        # used to escape as IndexError instead of HjsonDecodeError
+        for doc in ["{a: 1, b: ['''}", "['''", "{a:'''x", "{a: 1, b: [1], # c\n c: '''"]:
+            self.assertRaises(json.HjsonDecodeError, json.loads, doc)
+
     def test_scan_error(self):
         err = None
         for t in (u, b):
