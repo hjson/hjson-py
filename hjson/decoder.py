@@ -180,7 +180,7 @@ def mlscanstring(s, end):
 
     # we are at ''' - get indent
     indent = 0
-    while 1:
+    while end - indent - 1 >= 0:
         ch = s[end-indent-1]
         if ch == '\n': break
         indent += 1
@@ -188,7 +188,7 @@ def mlscanstring(s, end):
     # skip white/to (newline)
     end = skipIndent(s, end + 3, -1)
 
-    ch = s[end]
+    ch = s[end:end + 1]
     if ch == '\n': end = skipIndent(s, end + 1, indent)
 
     # When parsing multiline string values, we must look for ' characters
