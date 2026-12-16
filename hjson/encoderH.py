@@ -503,9 +503,11 @@ def _make_iterencode(markers, _default, _encoder, _indent, _floatstr,
 
 
     def _iterencode(o, _current_indent_level, _isRoot=False):
-        if (isinstance(o, string_types) or
-            (_PY3 and isinstance(o, binary_type))):
+        if isinstance(o, string_types):
             yield _encoder_str(o, _current_indent_level)
+        elif _PY3 and isinstance(o, binary_type):
+            text = o.decode('utf-8' if _encoding is None else _encoding)
+            yield _encoder_str(text, _current_indent_level)
         elif o is None:
             yield 'null'
         elif o is True:

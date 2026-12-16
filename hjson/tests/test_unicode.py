@@ -3,7 +3,7 @@ import codecs
 from unittest import TestCase
 
 import hjson as json
-from hjson.compat import unichr, text_type, b, u, BytesIO
+from hjson.compat import unichr, text_type, b, u, BytesIO, StringIO, PY3
 
 class TestUnicode(TestCase):
     def test_encoding1(self):
@@ -20,6 +20,34 @@ class TestUnicode(TestCase):
         ju = json.dumpsJSON(u, encoding='utf-8')
         js = json.dumpsJSON(s, encoding='utf-8')
         self.assertEqual(ju, js)
+
+    def test_hjson_dumps_unicode_bytes(self):
+        if not PY3:
+            return
+        text = u'caf\xe9'
+        self.assertEqual(json.dumps(text.encode('utf-8')), json.dumps(text))
+        self.assertEqual(json.loads(json.dumps(text.encode('utf-8'))), text)
+        self.assertEqual(json.loads(json.dumps(text.encode('utf-8'),
+                                               encoding=None)), text)
+        self.assertRaises(UnicodeDecodeError, json.dumps, b('\xff'))
+        self.assertEqual(json.loads(json.dumps(b('123'))), '123')
+        self.assertEqual(json.loads(json.dumps(b(''))), '')
+
+    def test_hjson_dumps_nested_bytes_with_encoding(self):
+        if not PY3:
+            return
+        text = u'caf\xe9'
+        data = {'name': [text.encode('latin-1')]}
+        self.assertEqual(json.loads(json.dumps(data, encoding='latin-1')),
+                         {'name': [text]})
+
+    def test_hjson_dump_bytes_with_encoding(self):
+        if not PY3:
+            return
+        text = u'caf\xe9'
+        output = StringIO()
+        json.dump(text.encode('latin-1'), output, encoding='latin-1')
+        self.assertEqual(json.loads(output.getvalue()), text)
 
     def test_encoding3(self):
         u = u'\N{GREEK SMALL LETTER ALPHA}\N{GREEK CAPITAL LETTER OMEGA}'
